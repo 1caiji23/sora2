@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AnimeDeWatermark Studio v2 - 动漫风格去水印工具</title>
+  <link rel="stylesheet" href="anime_theme.css">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <style>
+    /* 额外的页面特定样式 */
+    .decoration-star-1 { top: 5%; left: 3%; animation-delay: 0s; font-size: 28px; }
+    .decoration-star-2 { top: 8%; right: 7%; animation-delay: 0.7s; font-size: 22px; }
+    .decoration-star-3 { bottom: 10%; left: 5%; animation-delay: 1.4s; font-size: 26px; }
+    .decoration-heart-1 { top: 12%; right: 12%; animation-delay: 0.3s; font-size: 24px; }
+    .decoration-heart-2 { bottom: 15%; right: 8%; animation-delay: 1s; font-size: 20px; }
+    .decoration-heart-3 { top: 20%; left: 10%; animation-delay: 1.7s; font-size: 22px; }
+
+    .video-placeholder {
+      width: 100%;
+      height: 300px;
+      background: linear-gradient(45deg, #f8f9fa, #e9ecef);
+      border-radius: var(--anime-radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--anime-dark-purple);
+      font-size: 18px;
+      margin-bottom: var(--anime-spacing-md);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .preview-video {
+      width: 100%;
+      height: 300px;
+      background: #000;
+      border-radius: var(--anime-radius-sm);
+      display: none;
+      margin-bottom: var(--anime-spacing-md);
+    }
+
+    .progress-text {
+      text-align: center;
+      margin-top: var(--anime-spacing-sm);
+      font-weight: bold;
+      color: var(--anime-dark-purple);
+    }
+
+    .anime-character {
+      position: absolute;
+      font-size: 60px;
+      opacity: 0.7;
+      z-index: 0;
+    }
+
+    .character-1 { top: 10%; left: 5%; transform: rotate(-10deg); }
+    .character-2 { bottom: 5%; right: 5%; transform: rotate(10deg); }
+
+    /* 卡通化按钮效果 */
+    .anime-button-kawaii {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .anime-button-kawaii::before {
+      content: "";
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0) 70%);
+      transform: scale(0);
+      transition: transform 0.5s ease;
+    }
+
+    .anime-button-kawaii:hover::before {
+      transform: scale(1);
+    }
+
+    /* 波浪动画背景 */
+    .wave-animation {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 100px;
+      background: url('data:image/svg+xml;utf8,<svg viewBox="0 0 1200 120" xmlns="http://www.w3.org/2000/svg" fill="rgba(157, 78, 221, 0.1)"><path d="M0,0V46.29c47.79,22.2,103.59,32.17,158,28,70.36-5.37,136.33-33.31,206.8-37.5C438.64,32.43,512.34,53.67,583,72.05c69.27,18,138.3,24.88,209.4,13.08,36.15-6,69.85-17.84,104.45-29.34C989.49,25,1113-14.29,1200,52.47V0Z" opacity=".25"></path><path d="M0,0V15.81C13,36.92,27.64,56.86,47.69,72.05,99.41,111.27,165,111,224.58,91.58c31.15-10.15,60.09-26.07,89.67-39.8,40.92-19,84.73-46,130.83-49.67,36.26-2.85,70.9,9.42,98.6,31.56,31.77,25.39,62.32,62,103.63,73,40.44,10.79,81.35-6.69,119.13-24.28s75.16-39,116.92-43.05c59.73-5.85,113.28,22.88,168.9,38.84,30.2,8.66,59,6.17,87.09-7.5,22.43-10.89,48-26.93,60.65-49.24V0Z" opacity=".5"></path><path d="M0,0V5.63C149.93,59,314.09,71.32,475.83,42.57c43-7.64,84.23-20.12,127.61-26.46,59-8.63,112.48,12.24,165.56,35.4C827.93,77.22,886,95.24,951.2,90c86.53-7,172.46-45.71,248.8-84.81V0Z"></path></svg>');
+      background-size: 1200px 100px;
+      animation: wave 12s linear infinite;
+      z-index: -1;
+    }
+
+    @keyframes wave {
+      0% { background-position-x: 0; }
+      100% { background-position-x: 1200px; }
+    }
+
+    /* 星星闪烁效果 */
+    @keyframes twinkle {
+      0% { opacity: 0.3; transform: scale(0.8); }
+      50% { opacity: 1; transform: scale(1.2); }
+      100% { opacity: 0.3; transform: scale(0.8); }
+    }
+
+    .decoration-star {
+      animation: twinkle 2s infinite;
+    }
+
+    .decoration-star-1 { animation-delay: 0s; }
+    .decoration-star-2 { animation-delay: 0.5s; }
+    .decoration-star-3 { animation-delay: 1s; }
+
+    /* 爱心跳动效果 */
+    @keyframes heartbeat {
+      0% { transform: scale(1); }
+      25% { transform: scale(1.3); }
+      50% { transform: scale(1); }
+      75% { transform: scale(1.2); }
+      100% { transform: scale(1); }
+    }
+
+    .decoration-heart {
+      animation: heartbeat 1.5s infinite;
+    }
+
+    .decoration-heart-1 { animation-delay: 0s; }
+    .decoration-heart-2 { animation-delay: 0.5s; }
+    .decoration-heart-3 { animation-delay: 1s; }
+
+    /* 支持作者模块样式 */
+    .support-author-container {
+      background: var(--anime-white);
+      border-radius: var(--anime-radius);
+      padding: var(--anime-spacing-lg);
+      margin-top: var(--anime-spacing-lg);
+      box-shadow: var(--anime-shadow);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .support-author-title {
+      color: var(--anime-purple);
+      font-family: var(--font-decorative);
+      margin-bottom: var(--anime-spacing-md);
+      font-size: 28px;
+    }
+
+    .support-content {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-around;
+      align-items: center;
+      gap: var(--anime-spacing-lg);
+      margin-bottom: var(--anime-spacing-lg);
+    }
+
+    .emoticon-placeholder {
+      font-size: 80px;
+      min-width: 200px;
+      min-height: 200px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #FF6B9D 0%, #9D4EDD 100%);
+      border-radius: 50%;
+      color: white;
+      box-shadow: 0 8px 20px rgba(157, 78, 221, 0.4);
+      animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0% { transform: translateY(0px); }
+      50% { transform: translateY(-15px); }
+      100% { transform: translateY(0px); }
+    }
+
+    .support-message {
+      flex: 1;
+      min-width: 200px;
+      font-size: 18px;
+      color: var(--anime-dark-purple);
+      background: var(--anime-light-pink);
+      padding: var(--anime-spacing-md);
+      border-radius: var(--anime-radius-sm);
+      box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    .support-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: var(--anime-spacing-sm);
+      margin: var(--anime-spacing-md) 0;
+    }
+
+    .support-button {
+      background: var(--anime-gradient);
+      color: var(--anime-white);
+      border: none;
+      border-radius: var(--anime-radius-sm);
+      padding: var(--anime-spacing-sm) var(--anime-spacing-md);
+      font-family: var(--font-decorative);
+      cursor: pointer;
+      transition: var(--anime-transition);
+      box-shadow: var(--anime-shadow);
+      font-weight: bold;
+    }
+
+    .support-button:hover {
+      transform: translateY(-5px) scale(1.05);
+      box-shadow: var(--anime-shadow-hover);
+    }
+
+    .support-button:active {
+      transform: translateY(0) scale(0.98);
+    }
+
+    .custom-amount {
+      width: 120px;
+      padding: var(--anime-spacing-sm);
+      border: 2px solid var(--anime-purple);
+      border-radius: var(--anime-radius-sm);
+      text-align: center;
+      font-family: var(--font-decorative);
+      font-weight: bold;
+    }
+
+    .qr-placeholder {
+      width: 180px;
+      height: 180px;
+      background: linear-gradient(135deg, #4CC9F0 0%, #9D4EDD 100%);
+      border-radius: var(--anime-radius-sm);
+      margin: var(--anime-spacing-md) auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 60px;
+      color: white;
+      box-shadow: 0 8px 20px rgba(157, 78, 221, 0.4);
+      animation: pulse 2s infinite;
+    }
+
+    /* 收款码容器样式 */
+    .qr-codes-container {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: var(--anime-spacing-xl);
+      margin-top: var(--anime-spacing-md);
+    }
+
+    .qr-code-item {
+      text-align: center;
+    }
+
+    .qr-code-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: var(--anime-radius-sm);
+    }
+
+    .qr-caption {
+      margin-top: var(--anime-spacing-sm);
+      font-size: 16px;
+      color: var(--anime-dark-purple);
+      font-weight: bold;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(157, 78, 221, 0.7); }
+      70% { transform: scale(1.05); box-shadow: 0 0 0 15px rgba(157, 78, 221, 0); }
+      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(157, 78, 221, 0); }
+    }
+
+    /* 彩带效果 */
+    .ribbon {
+      position: absolute;
+      top: 10px;
+      right: -30px;
+      background: var(--anime-gradient);
+      color: white;
+      padding: 5px 40px;
+      transform: rotate(45deg);
+      font-size: 14px;
+      font-weight: bold;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    }
+
+    /* 心形装饰 */
+    .heart-decoration {
+      position: absolute;
+      color: var(--anime-pink);
+      font-size: 24px;
+      animation: heartbeat 1.5s infinite;
+    }
+
+    .heart-1 { top: 15px; left: 20px; }
+    .heart-2 { bottom: 20px; right: 30px; animation-delay: 0.5s; }
+
+    /* 图片提示区域样式 */
+    .image-tip-container {
+      background: var(--anime-white);
+      border-radius: var(--anime-radius);
+      padding: var(--anime-spacing-lg);
+      margin-top: var(--anime-spacing-lg);
+      box-shadow: var(--anime-shadow);
+      text-align: center;
+    }
+
+    .image-tip-title {
+      color: var(--anime-purple);
+      font-family: var(--font-decorative);
+      margin-bottom: var(--anime-spacing-lg);
+      font-size: 28px;
+    }
+
+    .image-tip-content {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: var(--anime-spacing-xl);
+      align-items: flex-start;
+    }
+
+    .tip-image {
+      flex: 1;
+      min-width: 250px;
+      max-width: 300px;
+      text-align: center;
+    }
+
+    .tip-img {
+      width: 100%;
+      height: 200px;
+      object-fit: cover;
+      border-radius: var(--anime-radius-sm);
+      box-shadow: var(--anime-shadow);
+      transition: var(--anime-transition);
+    }
+
+    .tip-img:hover {
+      transform: scale(1.05);
+      box-shadow: var(--anime-shadow-hover);
+    }
+
+    .tip-caption {
+      margin-top: var(--anime-spacing-sm);
+      font-size: 16px;
+      color: var(--anime-dark-purple);
+      font-weight: bold;
+      background: var(--anime-light-pink);
+      padding: var(--anime-spacing-sm);
+      border-radius: var(--anime-radius-sm);
+    }
+
+    @media (max-width: 768px) {
+      .image-tip-content {
+        flex-direction: column;
+        align-items: center;
+      }
+      
+      .tip-image {
+        min-width: 100%;
+        max-width: 100%;
+      }
+    }
+
+    /* 通知样式 */
+    .notification {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 15px 20px;
+      border-radius: var(--anime-radius-sm);
+      color: white;
+      font-weight: bold;
+      z-index: 1000;
+      transform: translateX(120%);
+      transition: transform 0.3s ease;
+      box-shadow: var(--anime-shadow);
+    }
+
+    .notification.show {
+      transform: translateX(0);
+    }
+
+    .notification.info {
+      background: var(--anime-gradient);
+    }
+
+    .notification.error {
+      background: linear-gradient(135deg, #FF6B9D 0%, #C44569 100%);
+    }
+
+    .notification.success {
+      background: linear-gradient(135deg, #4CC9F0 0%, #4361EE 100%);
+    }
+  </style>
+</head>
+<body>
+  <!-- 波浪动画背景 -->
+  <div class="wave-animation"></div>
+
+  <div class="anime-container">
+    <!-- 装饰元素 -->
+    <div class="anime-decoration-star decoration-star-1">★</div>
+    <div class="anime-decoration-star decoration-star-2">★</div>
+    <div class="anime-decoration-star decoration-star-3">★</div>
+    <div class="anime-decoration-heart decoration-heart-1">♥</div>
+    <div class="anime-decoration-heart decoration-heart-2">♥</div>
+    <div class="anime-decoration-heart decoration-heart-3">♥</div>
+
+    <!-- 动漫角色装饰 -->
+    <div class="anime-character character-1">(◕‿◕)</div>
+    <div class="anime-character character-2">(=^-ω-^=)</div>
+
+    <!-- 标题区域 -->
+    <header class="anime-header">
+      <h1>⭐ sora2Watermark v2 🎬</h1>
+      <p> author:xndxlrj</p>
+    </header>
+
+    <!-- 上传区域 -->
+    <section class="anime-upload-area" id="uploadArea">
+      <div class="video-placeholder" id="videoPlaceholder">
+        <p>📽 拖拽视频到此处<br>或点击选择文件</p>
+      </div>
+      <video class="preview-video" id="videoPreview" controls></video>
+      <button class="anime-button anime-button-kawaii" id="selectFileBtn">
+        <i data-lucide="upload"></i> 选择视频文件
+      </button>
+      <input type="file" id="fileInput" accept="video/*" style="display: none;">
+    </section>
+
+    <!-- 进度条区域 -->
+    <section class="anime-progress-container">
+      <h2>🌸 处理状态</h2>
+      <div class="anime-progress-bar">
+        <div class="anime-progress-fill" id="progressFill"></div>
+      </div>
+      <div class="progress-text" id="progressText">准备就绪</div>
+      <button class="anime-button anime-button-kawaii" id="processBtn" style="margin-top: var(--anime-spacing-md);">
+        <i data-lucide="play"></i> ▶ 开始去水印处理
+      </button>
+      <p style="margin-top: var(--anime-spacing-sm); color: var(--anime-purple); font-size: 14px;">
+        ⏱️ 处理时间可能较长，请耐心等待
+      </p>
+    </section>
+
+    <!-- 下载区域 -->
+    <section class="anime-preview-container">
+      <h2>📥 下载处理结果</h2>
+      <p style="margin-bottom: var(--anime-spacing-md); color: var(--anime-dark-purple);">
+        视频处理完成后，点击下方按钮下载无水印视频
+      </p>
+      
+      <!-- 保存路径选择区域 -->
+      <div class="save-path-container" style="margin-top: var(--anime-spacing-md); margin-bottom: var(--anime-spacing-md);">
+        <label for="savePath" style="display: block; margin-bottom: var(--anime-spacing-sm); color: var(--anime-purple); font-weight: bold;">
+          📁 自定义保存路径:
+        </label>
+        <div style="display: flex; gap: var(--anime-spacing-sm);">
+          <input type="text" id="savePath" placeholder="点击右侧按钮选择保存路径" 
+                 style="flex: 1; padding: var(--anime-spacing-sm); border: 2px solid var(--anime-pink); 
+                        border-radius: var(--anime-radius-sm); background: var(--anime-white); 
+                        color: var(--anime-dark-purple); font-size: 14px;" readonly>
+          <button id="selectPathBtn" class="anime-button anime-button-kawaii" 
+                  style="padding: var(--anime-spacing-sm) var(--anime-spacing-md); white-space: nowrap;">
+            <i data-lucide="folder"></i> 选择路径
+          </button>
+        </div>
+      </div>
+      
+      <button class="anime-button anime-save-button anime-button-kawaii" id="saveBtn" style="margin-top: var(--anime-spacing-md);" disabled>
+        <i data-lucide="download"></i> 💾 保存无水印视频
+      </button>
+    </section>
+
+    <!-- 支持作者模块 -->
+    <section class="support-author-container">
+      <div class="ribbon">特别感谢</div>
+      <div class="heart-decoration heart-1">♥</div>
+      <div class="heart-decoration heart-2">♥</div>
+      <h2 class="support-author-title">🎗 支持作者</h2>
+      <div class="support-message" style="text-align: center; margin-bottom: var(--anime-spacing-lg);">
+        <p>谢谢支持！喵～</p>
+        <p>❤ 您的支持是我持续创作的动力！</p>
+        <p>🌟 每一份支持都会让我更加努力地创作优质内容！</p>
+      </div>
+      <p style="text-align: center; font-size: 20px; margin-bottom: var(--anime-spacing-md);">🎀 扫码支持作者</p>
+      <div class="qr-codes-container">
+        <div class="qr-code-item">
+          <div class="qr-placeholder" style="cursor: default;">
+            <img src="image%EF%BC%88Tip%EF%BC%89/1.jpg" alt="支付宝收款码" style="width: 100%; height: 100%; border-radius: 8px; object-fit: cover;">
+          </div>
+          <p class="qr-caption">支付宝收款码</p>
+        </div>
+        <div class="qr-code-item">
+          <div class="qr-placeholder" style="cursor: default;">
+            <img src="image%EF%BC%88Tip%EF%BC%89/2.jpg" alt="微信收款码" style="width: 100%; height: 100%; border-radius: 8px; object-fit: cover;">
+          </div>
+          <p class="qr-caption">微信收款码</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // 初始化Lucide图标
+    lucide.createIcons();
+
+    // DOM元素
+    const uploadArea = document.getElementById('uploadArea');
+    const fileInput = document.getElementById('fileInput');
+    const selectFileBtn = document.getElementById('selectFileBtn');
+    const videoPlaceholder = document.getElementById('videoPlaceholder');
+    const videoPreview = document.getElementById('videoPreview');
+    const processBtn = document.getElementById('processBtn');
+    const saveBtn = document.getElementById('saveBtn');
+    const progressText = document.getElementById('progressText');
+    const emoticonPlaceholder = document.getElementById('emoticonPlaceholder');
+    const selectPathBtn = document.getElementById('selectPathBtn');
+    const savePathInput = document.getElementById('savePath');
+
+    // 全局变量
+    let currentVideoFile = null;
+    let processedVideoBlob = null;
+
+    // 显示通知
+    function showNotification(message, type = 'info') {
+        // 创建通知元素
+        const notification = document.createElement('div');
+        notification.className = `notification ${type}`;
+        notification.textContent = message;
+        
+        // 添加到页面
+        document.body.appendChild(notification);
+        
+        // 显示动画
+        setTimeout(() => {
+            notification.classList.add('show');
+        }, 10);
+        
+        // 自动隐藏
+        setTimeout(() => {
+            notification.classList.remove('show');
+            setTimeout(() => {
+                document.body.removeChild(notification);
+            }, 300);
+        }, 3000);
+    }
+
+    // 错误处理
+    function handleError(error, context = '') {
+        console.error(`${context}错误:`, error);
+        
+        let errorMessage = '发生未知错误';
+        
+        if (error instanceof Error) {
+            errorMessage = error.message;
+        } else if (typeof error === 'string') {
+            errorMessage = error;
+        } else if (error && error.message) {
+            errorMessage = error.message;
+        }
+        
+        // 根据错误类型显示不同的通知
+        if (errorMessage.includes('网络') || errorMessage.includes('Network')) {
+            showNotification('网络错误，请检查网络连接', 'error');
+        } else if (errorMessage.includes('超时') || errorMessage.includes('timeout')) {
+            showNotification('请求超时，请稍后重试', 'error');
+        } else if (errorMessage.includes('文件') || errorMessage.includes('File')) {
+            showNotification('文件处理错误: ' + errorMessage, 'error');
+        } else if (errorMessage.includes('服务器') || errorMessage.includes('Server')) {
+            showNotification('服务器错误，请稍后重试', 'error');
+        } else {
+            showNotification(errorMessage, 'error');
+        }
+        
+        return errorMessage;
+    }
+
+    // 事件监听器
+    selectFileBtn.addEventListener('click', () => {
+      fileInput.click();
+    });
+
+    uploadArea.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      uploadArea.style.background = 'rgba(255, 107, 157, 0.2)';
+      uploadArea.style.transform = 'scale(1.02)';
+    });
+
+    uploadArea.addEventListener('dragleave', () => {
+      uploadArea.style.background = 'var(--anime-white)';
+      uploadArea.style.transform = 'scale(1)';
+    });
+
+    uploadArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadArea.style.background = 'var(--anime-white)';
+      uploadArea.style.transform = 'scale(1)';
+      if (e.dataTransfer.files.length) {
+        handleFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length) {
+        handleFile(e.target.files[0]);
+      }
+    });
+
+    processBtn.addEventListener('click', processVideo);
+    saveBtn.addEventListener('click', saveVideo);
+    selectPathBtn.addEventListener('click', selectSavePath);
+
+    // 处理文件
+    function handleFile(file) {
+      if (file.type.startsWith('video/')) {
+        const url = URL.createObjectURL(file);
+        videoPreview.src = url;
+        videoPreview.style.display = 'block';
+        videoPlaceholder.style.display = 'none';
+        selectFileBtn.innerHTML = '<i data-lucide="refresh-cw"></i> 🔄 更换视频文件';
+        lucide.createIcons();
+        
+        // 保存当前视频文件
+        currentVideoFile = file;
+        
+        // 重置处理状态
+        processedVideoBlob = null;
+        progressText.textContent = '准备就绪';
+        saveBtn.disabled = true;
+      } else {
+        alert('请选择视频文件！');
+      }
+    }
+
+    // 处理视频（真实处理）
+async function processVideo() {
+    if (!currentVideoFile) {
+        handleError('请先选择视频文件', '用户输入');
+        return;
+    }
+    
+    // 验证文件类型和大小
+    if (!currentVideoFile.type.startsWith('video/')) {
+        handleError('请选择有效的视频文件', '文件验证');
+        return;
+    }
+    
+    if (currentVideoFile.size > 500 * 1024 * 1024) { // 500MB限制
+        handleError('视频文件过大，请选择小于500MB的视频文件', '文件验证');
+        return;
+    }
+    
+    // 禁用按钮
+    processBtn.disabled = true;
+    processBtn.innerHTML = '<i data-lucide="loader"></i> 处理中...';
+    lucide.createIcons();
+    
+    try {
+        // 重置进度
+        progressText.textContent = '开始上传...';
+        
+        // 创建FormData对象
+        const formData = new FormData();
+        formData.append('video', currentVideoFile);
+        
+        // 发送到后端处理
+        progressText.textContent = '正在连接服务器...';
+        const response = await fetch('/process_video', {
+            method: 'POST',
+            body: formData
+        });
+        
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            const errorMessage = errorData.message || response.statusText || '未知错误';
+            throw new Error(errorMessage);
+        }
+        
+        // 更新进度：上传完成
+        progressText.textContent = '上传完成，开始处理...';
+        
+        // 使用更真实的进度模拟
+        let progress = 30;
+        const progressInterval = setInterval(() => {
+            // 随机增加进度，但速度逐渐变慢
+            const increment = Math.max(1, Math.floor(Math.random() * (100 - progress) / 10));
+            progress = Math.min(progress + increment, 95);
+            progressText.textContent = progress + '% 处理中...';
+            
+            // 当进度达到95%时，减慢速度
+            if (progress >= 95) {
+                clearInterval(progressInterval);
+            }
+        }, 800);
+        
+        // 获取处理后的视频
+        const videoBlob = await response.blob();
+        processedVideoBlob = videoBlob;
+        
+        // 清除进度模拟
+        clearInterval(progressInterval);
+        
+        // 更新进度：处理完成
+        progressText.textContent = '100% 处理完成！✨';
+        
+        // 启用保存按钮
+        saveBtn.disabled = false;
+        
+        // 显示完成通知
+        showNotification('视频处理完成！请及时点击"保存无水印视频"按钮下载视频。', 'success');
+        
+    } catch (error) {
+        handleError(error, '视频处理');
+        
+        // 出错时重置进度
+        progressText.textContent = '处理失败';
+    } finally {
+        // 恢复按钮
+        processBtn.disabled = false;
+        processBtn.innerHTML = '<i data-lucide="play"></i> 🎬 开始处理';
+        lucide.createIcons();
+    }
+}
+
+    // 保存视频（真实下载）
+function saveVideo() {
+    if (!processedVideoBlob) {
+        handleError('没有可保存的视频', '保存视频');
+        return;
+    }
+    
+    // 检查用户是否选择了保存路径
+    const savePath = savePathInput.value.trim();
+    let fileName = '';
+    
+    if (savePath) {
+        // 从路径中提取文件名
+        const pathParts = savePath.split(/[\/\\]/);
+        fileName = pathParts[pathParts.length - 1];
+        
+        // 如果没有扩展名，添加.mp4
+        if (!fileName.endsWith('.mp4')) {
+            fileName += '.mp4';
+        }
+        
+        // 创建下载链接
+        const url = URL.createObjectURL(processedVideoBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        
+        // 尝试使用保存路径（如果浏览器支持）
+        try {
+            // 检查是否支持NW.js的saveAs功能
+            if (typeof require !== 'undefined') {
+                const fs = require('fs');
+                const path = require('path');
+                
+                // 确保目录存在
+                const dir = path.dirname(savePath);
+                if (!fs.existsSync(dir)) {
+                    showNotification('保存路径不存在，将使用默认下载位置', 'warning');
+                } else {
+                    // 使用NW.js的文件系统API保存文件
+                    fs.writeFileSync(savePath, Buffer.from(processedVideoBlob));
+                    showNotification('视频已保存到: ' + savePath, 'success');
+                    URL.revokeObjectURL(url);
+                    return;
+                }
+            }
+        } catch (e) {
+            console.error('使用自定义保存路径失败:', e);
+            showNotification('使用自定义保存路径失败，将使用默认下载位置', 'warning');
+        }
+        
+        // 如果NW.js保存失败或不支持，使用浏览器默认下载
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        
+        showNotification(`视频已保存到默认下载目录，文件名为: ${fileName}`, 'success');
+    } else {
+        // 弹出输入框让用户输入文件名
+        const defaultName = 'processed_video.mp4';
+        const inputFileName = prompt('请输入保存的文件名（包括扩展名）:', defaultName);
+        
+        if (inputFileName === null) {
+            // 用户点击了取消
+            return;
+        }
+        
+        fileName = inputFileName && inputFileName.trim() !== '' ? inputFileName : defaultName;
+        
+        // 如果没有扩展名，添加.mp4
+        if (!fileName.endsWith('.mp4')) {
+            fileName += '.mp4';
+        }
+        
+        // 创建下载链接
+        const url = URL.createObjectURL(processedVideoBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        
+        showNotification('视频已保存', 'success');
+    }
+    
+    // 添加保存动画效果
+    saveBtn.innerHTML = '<i data-lucide="check"></i> ✅ 已保存！';
+    lucide.createIcons();
+
+    setTimeout(() => {
+        saveBtn.innerHTML = '<i data-lucide="download"></i> 💾 保存无水印视频';
+        lucide.createIcons();
+    }, 2000);
+}
+
+    // 选择保存路径功能
+function selectSavePath() {
+  try {
+    // 检查浏览器是否支持文件选择对话框
+    if (typeof require !== 'undefined' && require('nw.gui')) {
+      // NW.js环境，使用原生文件选择对话框
+      const chooser = document.createElement('input');
+      chooser.type = 'file';
+      chooser.setAttribute('nwsaveas', 'processed_video.mp4');
+      
+      chooser.addEventListener('change', function(e) {
+        const filePath = this.value;
+        if (filePath) {
+          savePathInput.value = filePath;
+          showNotification('已选择保存路径: ' + filePath, 'success');
+        }
+      });
+      
+      chooser.click();
+    } else {
+      // 标准浏览器环境，使用prompt获取文件名
+      const fileName = prompt('请输入要保存的文件名（包括扩展名）:', 'processed_video.mp4');
+      if (fileName !== null && fileName.trim() !== '') {
+        savePathInput.value = fileName;
+        showNotification('已设置文件名: ' + fileName, 'success');
+      }
+    }
+  } catch (error) {
+    handleError(error, '选择保存路径');
+  }
+}
+
+    // 支持按钮交互
+    const supportButtons = document.querySelectorAll('.support-button');
+    supportButtons.forEach(button => {
+      button.addEventListener('click', function() {
+        const amount = this.getAttribute('data-amount');
+        alert(`感谢您的 ¥${amount} 支持！喵～ (=^･ω･^=)`);
+
+        // 添加动画效果
+        this.style.transform = 'scale(0.9)';
+        setTimeout(() => {
+          this.style.transform = '';
+        }, 300);
+      });
+    });
+
+  </script>
+</body>
+</html>

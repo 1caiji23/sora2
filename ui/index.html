@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AnimeDeWatermark Studio - 智能视频水印去除工具</title>
+  <link rel="stylesheet" href="anime_theme.css">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <style>
+    /* 增强样式 */
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: var(--anime-spacing-lg);
+      margin: var(--anime-spacing-lg) 0;
+    }
+
+    .feature-card {
+      background: var(--anime-white);
+      border-radius: var(--anime-radius);
+      padding: var(--anime-spacing-lg);
+      text-align: center;
+      box-shadow: var(--anime-shadow);
+      transition: var(--anime-transition);
+    }
+
+    .feature-card:hover {
+      transform: translateY(-5px);
+      box-shadow: var(--anime-shadow-hover);
+    }
+
+    .feature-icon {
+      font-size: 48px;
+      margin-bottom: var(--anime-spacing-md);
+      color: var(--anime-purple);
+    }
+
+    .mode-selector {
+      display: flex;
+      gap: var(--anime-spacing-md);
+      margin: var(--anime-spacing-lg) 0;
+      justify-content: center;
+    }
+
+    .mode-button {
+      flex: 1;
+      max-width: 200px;
+      background: var(--anime-white);
+      border: 2px solid var(--anime-purple);
+      border-radius: var(--anime-radius);
+      padding: var(--anime-spacing-md);
+      cursor: pointer;
+      transition: var(--anime-transition);
+      text-align: center;
+    }
+
+    .mode-button.active {
+      background: var(--anime-gradient);
+      color: var(--anime-white);
+      border-color: transparent;
+    }
+
+    .video-preview-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--anime-spacing-lg);
+      margin: var(--anime-spacing-lg) 0;
+    }
+
+    .preview-section {
+      background: var(--anime-white);
+      border-radius: var(--anime-radius);
+      padding: var(--anime-spacing-lg);
+      box-shadow: var(--anime-shadow);
+    }
+
+    .preview-title {
+      text-align: center;
+      margin-bottom: var(--anime-spacing-md);
+      color: var(--anime-dark-purple);
+      font-weight: bold;
+    }
+
+    .video-placeholder {
+      width: 100%;
+      height: 200px;
+      background: linear-gradient(45deg, #f8f9fa, #e9ecef);
+      border-radius: var(--anime-radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--anime-dark-purple);
+      font-size: 16px;
+      margin-bottom: var(--anime-spacing-md);
+    }
+
+    .video-player {
+      width: 100%;
+      height: 200px;
+      background: #000;
+      border-radius: var(--anime-radius-sm);
+      display: none;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: var(--anime-spacing-md);
+      margin-top: var(--anime-spacing-lg);
+    }
+
+    .stat-item {
+      text-align: center;
+      padding: var(--anime-spacing-md);
+      background: var(--anime-light-pink);
+      border-radius: var(--anime-radius-sm);
+    }
+
+    .stat-value {
+      font-size: 24px;
+      font-weight: bold;
+      color: var(--anime-purple);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--anime-dark-purple);
+      opacity: 0.8;
+    }
+
+    .processing-indicator {
+      display: none;
+      text-align: center;
+      margin: var(--anime-spacing-lg) 0;
+    }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 4px solid var(--anime-light-pink);
+      border-top: 4px solid var(--anime-purple);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 0 auto var(--anime-spacing-md);
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* 装饰元素 */
+    .decoration-star {
+      position: absolute;
+      font-size: 20px;
+      color: var(--anime-blue);
+      animation: twinkle 2s infinite;
+    }
+
+    .decoration-heart {
+      position: absolute;
+      font-size: 18px;
+      color: var(--anime-pink);
+      animation: heartbeat 1.5s infinite;
+    }
+
+    @keyframes twinkle {
+      0% { opacity: 0.3; transform: scale(0.8); }
+      50% { opacity: 1; transform: scale(1.2); }
+      100% { opacity: 0.3; transform: scale(0.8); }
+    }
+
+    @keyframes heartbeat {
+      0% { transform: scale(1); }
+      25% { transform: scale(1.3); }
+      50% { transform: scale(1); }
+      75% { transform: scale(1.2); }
+      100% { transform: scale(1); }
+    }
+  </style>
+</head>
+<body>
+  <!-- 装饰元素 -->
+  <div class="decoration-star" style="top: 10%; left: 5%;">⭐</div>
+  <div class="decoration-star" style="top: 15%; right: 8%;">✨</div>
+  <div class="decoration-heart" style="bottom: 20%; left: 7%;">❤️</div>
+  <div class="decoration-heart" style="bottom: 15%; right: 5%;">💖</div>
+
+  <div class="anime-container">
+    <!-- 头部 -->
+    <header class="anime-header">
+      <h1 style="font-size: 2.5em; margin: 0;">🎨 AnimeDeWatermark Studio</h1>
+      <p style="font-size: 1.2em; margin: var(--anime-spacing-sm) 0 0 0;">智能视频水印去除工具 - 支持合并掩码技术</p>
+    </header>
+
+    <!-- 功能特性展示 -->
+    <section class="feature-grid">
+      <div class="feature-card">
+        <div class="feature-icon">⚡</div>
+        <h3>快速处理</h3>
+        <p>使用合并掩码技术，处理速度提升300%</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🎯</div>
+        <h3>智能检测</h3>
+        <p>AI模型精确识别水印位置，支持多种水印类型</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔄</div>
+        <h3>双模式处理</h3>
+        <p>默认模式（快速）和模型模式（精确）自由切换</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📊</div>
+        <h3>实时进度</h3>
+        <p>实时显示处理进度和性能统计</p>
+      </div>
+    </section>
+
+    <!-- 视频上传区域 -->
+    <section class="anime-upload-area" id="uploadArea">
+      <div style="font-size: 48px; margin-bottom: var(--anime-spacing-md);">📁</div>
+      <h3>上传视频文件</h3>
+      <p>支持 MP4、AVI、MOV 等常见格式</p>
+      <input type="file" id="videoInput" accept="video/*" style="display: none;">
+      <button class="anime-button" onclick="document.getElementById('videoInput').click()">
+        选择视频文件
+      </button>
+      <div id="fileInfo" style="margin-top: var(--anime-spacing-md); display: none;">
+        <p><strong>已选择:</strong> <span id="fileName"></span></p>
+        <p><strong>文件大小:</strong> <span id="fileSize"></span></p>
+      </div>
+    </section>
+
+    <!-- 处理模式选择 -->
+    <section class="anime-preview-container">
+      <h3 style="text-align: center; margin-bottom: var(--anime-spacing-lg);">选择处理模式</h3>
+      <div class="mode-selector">
+        <div class="mode-button active" data-mode="default" onclick="selectMode('default')">
+          <div style="font-size: 24px; margin-bottom: var(--anime-spacing-sm);">🚀</div>
+          <strong>默认模式</strong>
+          <p style="font-size: 12px; margin: var(--anime-spacing-sm) 0 0 0;">使用合并掩码快速处理</p>
+        </div>
+        <div class="mode-button" data-mode="model" onclick="selectMode('model')">
+          <div style="font-size: 24px; margin-bottom: var(--anime-spacing-sm);">🤖</div>
+          <strong>模型模式</strong>
+          <p style="font-size: 12px; margin: var(--anime-spacing-sm) 0 0 0;">AI模型精确检测</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 视频预览区域 -->
+    <section class="video-preview-container">
+      <div class="preview-section">
+        <div class="preview-title">原始视频</div>
+        <div class="video-placeholder" id="originalPlaceholder">
+          等待上传视频...
+        </div>
+        <video class="video-player" id="originalVideo" controls></video>
+      </div>
+      
+      <div class="preview-section">
+        <div class="preview-title">处理后视频</div>
+        <div class="video-placeholder" id="processedPlaceholder">
+          处理后将显示在这里
+        </div>
+        <video class="video-player" id="processedVideo" controls></video>
+      </div>
+    </section>
+
+    <!-- 处理控制 -->
+    <section class="anime-preview-container" style="text-align: center;">
+      <button class="anime-button" id="processButton" onclick="processVideo()" disabled>
+        <span style="margin-right: var(--anime-spacing-sm);">🔧</span>
+        开始处理视频
+      </button>
+      
+      <div class="processing-indicator" id="processingIndicator">
+        <div class="spinner"></div>
+        <p>正在处理视频，请稍候...</p>
+        <div class="anime-progress-container">
+          <div class="anime-progress-bar">
+            <div class="anime-progress-fill" id="progressFill" style="width: 0%"></div>
+          </div>
+          <div class="progress-text" id="progressText">0%</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 统计信息 -->
+    <section class="anime-preview-container">
+      <h3 style="text-align: center; margin-bottom: var(--anime-spacing-lg);">处理统计</h3>
+      <div class="stats-grid">
+        <div class="stat-item">
+          <div class="stat-value" id="totalFrames">0</div>
+          <div class="stat-label">总帧数</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value" id="processedFrames">0</div>
+          <div class="stat-label">已处理</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value" id="processingTime">0s</div>
+          <div class="stat-label">处理时间</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value" id="maskType">-</div>
+          <div class="stat-label">掩码类型</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 合并掩码信息 -->
+    <section class="anime-preview-container">
+      <h3 style="text-align: center; margin-bottom: var(--anime-spacing-lg);">合并掩码技术</h3>
+      <div style="text-align: center;">
+        <p>🎯 <strong>当前使用:</strong> <span id="currentMask">mask_images/merged_mask.png</span></p>
+        <p>📊 <strong>覆盖区域:</strong> <span id="maskCoverage">2.43%</span></p>
+        <p>⚡ <strong>性能提升:</strong> <span id="performanceBoost">300%</span></p>
+        <button class="anime-button" onclick="updateMask()" style="margin-top: var(--anime-spacing-md);">
+          <span style="margin-right: var(--anime-spacing-sm);">🔄</span>
+          更新合并掩码
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // 初始化图标
+    lucide.createIcons();
+
+    // 全局变量
+    let currentMode = 'default';
+    let selectedFile = null;
+    let processing = false;
+
+    // 文件上传处理
+    document.getElementById('videoInput').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (file) {
+        selectedFile = file;
+        
+        // 显示文件信息
+        document.getElementById('fileName').textContent = file.name;
+        document.getElementById('fileSize').textContent = formatFileSize(file.size);
+        document.getElementById('fileInfo').style.display = 'block';
+        
+        // 启用处理按钮
+        document.getElementById('processButton').disabled = false;
+        
+        // 预览原始视频
+        const video = document.getElementById('originalVideo');
+        const placeholder = document.getElementById('originalPlaceholder');
+        
+        video.src = URL.createObjectURL(file);
+        video.style.display = 'block';
+        placeholder.style.display = 'none';
+        
+        // 更新统计信息
+        updateStats();
+      }
+    });
+
+    // 模式选择
+    function selectMode(mode) {
+      currentMode = mode;
+      
+      // 更新按钮状态
+      document.querySelectorAll('.mode-button').forEach(btn => {
+        btn.classList.remove('active');
+      });
+      document.querySelector(`[data-mode="${mode}"]`).classList.add('active');
+      
+      // 更新掩码信息
+      updateMaskInfo();
+    }
+
+    // 更新掩码信息
+    function updateMaskInfo() {
+      const maskElement = document.getElementById('currentMask');
+      const coverageElement = document.getElementById('maskCoverage');
+      const boostElement = document.getElementById('performanceBoost');
+      
+      if (currentMode === 'default') {
+        maskElement.textContent = 'mask_images/merged_mask.png';
+        coverageElement.textContent = '2.43%';
+        boostElement.textContent = '300%';
+      } else {
+        maskElement.textContent = 'AI模型检测';
+        coverageElement.textContent = '动态计算';
+        boostElement.textContent = '100%';
+      }
+    }
+
+    // 处理视频
+    function processVideo() {
+      if (!selectedFile || processing) return;
+      
+      processing = true;
+      const processButton = document.getElementById('processButton');
+      const indicator = document.getElementById('processingIndicator');
+      
+      // 禁用按钮，显示进度指示器
+      processButton.disabled = true;
+      indicator.style.display = 'block';
+      
+      // 模拟处理进度
+      simulateProcessing();
+    }
+
+    // 模拟处理进度
+    function simulateProcessing() {
+      const progressFill = document.getElementById('progressFill');
+      const progressText = document.getElementById('progressText');
+      const processedFrames = document.getElementById('processedFrames');
+      const processingTime = document.getElementById('processingTime');
+      const maskType = document.getElementById('maskType');
+      
+      let progress = 0;
+      const totalFrames = 1364; // 模拟总帧数
+      let processed = 0;
+      let startTime = Date.now();
+      
+      const interval = setInterval(() => {
+        progress += Math.random() * 5;
+        processed += Math.floor(Math.random() * 20);
+        
+        if (progress >= 100) {
+          progress = 100;
+          processed = totalFrames;
+          clearInterval(interval);
+          
+          // 处理完成
+          setTimeout(() => {
+            completeProcessing(startTime);
+          }, 500);
+        }
+        
+        // 更新进度
+        progressFill.style.width = progress + '%';
+        progressText.textContent = Math.round(progress) + '%';
+        processedFrames.textContent = Math.min(processed, totalFrames);
+        
+        // 更新处理时间
+        const elapsed = Math.floor((Date.now() - startTime) / 1000);
+        processingTime.textContent = elapsed + 's';
+        
+        // 更新掩码类型
+        maskType.textContent = currentMode === 'default' ? '合并掩码' : 'AI检测';
+        
+      }, 200);
+    }
+
+    // 完成处理
+    function completeProcessing(startTime) {
+      const totalTime = Math.floor((Date.now() - startTime) / 1000);
+      
+      // 显示处理后的视频（模拟）
+      const processedVideo = document.getElementById('processedVideo');
+      const processedPlaceholder = document.getElementById('processedPlaceholder');
+      
+      processedVideo.style.display = 'block';
+      processedPlaceholder.style.display = 'none';
+      
+      // 重置状态
+      processing = false;
+      document.getElementById('processButton').disabled = false;
+      document.getElementById('processingIndicator').style.display = 'none';
+      
+      // 显示完成消息
+      alert(`🎉 视频处理完成！\n处理时间: ${totalTime}秒\n处理模式: ${currentMode === 'default' ? '默认模式（合并掩码）' : '模型模式（AI检测）'}`);
+    }
+
+    // 更新合并掩码
+    function updateMask() {
+      if (confirm('确定要更新合并掩码吗？这将重新合并三个预设掩码文件。')) {
+        // 模拟更新掩码
+        alert('🔄 合并掩码更新成功！\n新的合并掩码已生成并应用。');
+        updateMaskInfo();
+      }
+    }
+
+    // 工具函数
+    function formatFileSize(bytes) {
+      if (bytes === 0) return '0 Bytes';
+      const k = 1024;
+      const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    function updateStats() {
+      // 模拟统计信息更新
+      document.getElementById('totalFrames').textContent = '1364';
+    }
+
+    // 初始化
+    updateMaskInfo();
+    updateStats();
+  </script>
+</body>
+</html>

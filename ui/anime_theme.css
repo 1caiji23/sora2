@@ -1,0 +1,180 @@
+:root {
+  /* 动漫风格配色 */
+  --anime-pink: #FF6B9D;
+  --anime-purple: #9D4EDD;
+  --anime-blue: #4CC9F0;
+  --anime-light-pink: #FFF0F5;
+  --anime-dark-purple: #3A0CA3;
+  --anime-white: #FFFFFF;
+  --anime-black: #2D2D2D;
+
+  /* 渐变背景 */
+  --anime-gradient: linear-gradient(135deg, #FF6B9D 0%, #9D4EDD 50%, #4CC9F0 100%);
+
+  /* 阴影效果 */
+  --anime-shadow: 0 4px 12px rgba(157, 78, 221, 0.3);
+  --anime-shadow-hover: 0 6px 16px rgba(157, 78, 221, 0.5);
+
+  /* 圆角 */
+  --anime-radius: 20px;
+  --anime-radius-sm: 12px;
+  --anime-radius-md: 16px;
+  --anime-radius-lg: 24px;
+
+  /* 动画 */
+  --anime-transition: all 0.3s ease;
+  --anime-bounce: cubic-bezier(0.68, -0.55, 0.265, 1.55);
+
+  /* 字体 */
+  --font-sans: 'Noto Sans JP', 'Yu Gothic', 'Meiryo', sans-serif;
+  --font-decorative: 'Kalam', 'Comic Neue', cursive;
+  --font-mono: 'M PLUS 1 Code', 'Noto Sans Mono', monospace;
+
+  /* 间距 */
+  --anime-spacing-xs: 4px;
+  --anime-spacing-sm: 8px;
+  --anime-spacing-md: 16px;
+  --anime-spacing-lg: 24px;
+  --anime-spacing-xl: 32px;
+}
+
+body {
+  background: var(--anime-light-pink);
+  font-family: var(--font-sans);
+  color: var(--anime-dark-purple);
+  margin: 0;
+  padding: 0;
+}
+
+.anime-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--anime-spacing-lg);
+}
+
+.anime-header {
+  background: var(--anime-gradient);
+  color: var(--anime-white);
+  padding: var(--anime-spacing-md);
+  border-radius: var(--anime-radius);
+  text-align: center;
+  box-shadow: var(--anime-shadow);
+  margin-bottom: var(--anime-spacing-lg);
+  font-family: var(--font-decorative);
+}
+
+.anime-upload-area {
+  background: var(--anime-white);
+  border: 3px dashed var(--anime-purple);
+  border-radius: var(--anime-radius);
+  padding: var(--anime-spacing-xl);
+  text-align: center;
+  margin-bottom: var(--anime-spacing-lg);
+  transition: var(--anime-transition);
+  position: relative;
+  overflow: hidden;
+}
+
+.anime-upload-area:hover {
+  background: rgba(255, 107, 157, 0.1);
+  transform: translateY(-5px);
+}
+
+.anime-progress-container {
+  background: var(--anime-white);
+  border-radius: var(--anime-radius);
+  padding: var(--anime-spacing-lg);
+  margin-bottom: var(--anime-spacing-lg);
+  box-shadow: var(--anime-shadow);
+}
+
+.anime-progress-bar {
+  height: 20px;
+  background: var(--anime-light-pink);
+  border-radius: var(--anime-radius);
+  overflow: hidden;
+  position: relative;
+}
+
+.anime-progress-fill {
+  height: 100%;
+  background: var(--anime-gradient);
+  border-radius: var(--anime-radius);
+  width: 0%;
+  transition: width 0.5s ease;
+}
+
+.anime-preview-container {
+  background: var(--anime-white);
+  border-radius: var(--anime-radius);
+  padding: var(--anime-spacing-lg);
+  margin-bottom: var(--anime-spacing-lg);
+  box-shadow: var(--anime-shadow);
+}
+
+.anime-button {
+  background: var(--anime-gradient);
+  color: var(--anime-white);
+  border: none;
+  border-radius: var(--anime-radius);
+  padding: var(--anime-spacing-md) var(--anime-spacing-lg);
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: var(--anime-transition);
+  box-shadow: var(--anime-shadow);
+  font-family: var(--font-decorative);
+}
+
+.anime-button:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--anime-shadow-hover);
+}
+
+.anime-button:active {
+  transform: translateY(1px);
+}
+
+.anime-save-button {
+  background: var(--anime-purple);
+}
+
+/* 装饰元素 */
+.anime-decoration-star {
+  position: absolute;
+  color: var(--anime-blue);
+  font-size: 24px;
+  animation: float 3s ease-in-out infinite;
+}
+
+.anime-decoration-heart {
+  position: absolute;
+  color: var(--anime-pink);
+  font-size: 20px;
+  animation: pulse 2s ease-in-out infinite;
+}
+
+/* 动画 */
+@keyframes float {
+  0% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+  100% { transform: translateY(0px); }
+}
+
+@keyframes pulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .anime-container {
+    padding: var(--anime-spacing-sm);
+  }
+
+  .anime-header {
+    padding: var(--anime-spacing-sm);
+    font-size: 18px;
+  }
+}
